@@ -1,0 +1,43 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip
+        run: unzip -o AjieDeck-flat.zip
+
+      - name: Susun file
+        run: |
+          mkdir -p app/src/main/java/com/ps5launcher app/src/main/res/raw app/src/main/res/values app/src/main/res/drawable
+          mv app-build.gradle app/build.gradle
+          mv debug.keystore app/debug.keystore
+          mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+          mv MainActivity.kt ParticleView.kt SoundManager.kt LauncherLogic.kt app/src/main/java/com/ps5launcher/
+          mv themes.xml app/src/main/res/values/
+          mv ic_launcher.xml app/src/main/res/drawable/
+          mv intro.mp4 ui_click.wav ui_hover.wav app/src/main/res/raw/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AjieDeck-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
